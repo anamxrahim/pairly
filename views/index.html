@@ -1,0 +1,163 @@
+
+{% extends 'layout.html' %}
+
+{% block content %}
+
+<div class="dashboard">
+  {% if not isLogin %}
+
+    <div class="welcome-card">
+      <h1>Welcome to Pairly</h1>
+      <p>Create smart product bundles for your Salla store.</p>
+      <a href="/login" class="dashboard-button">
+        Connect your Salla Store
+      </a>
+    </div>
+
+  {% else %}
+
+    <div class="dashboard-header">
+      <div>
+        <h1>Pairly</h1>
+        <p>Welcome back, {{ user.name }}!</p>
+      </div>
+      <span class="status-badge">Store Connected</span>
+    </div>
+
+    <div class="dashboard-grid">
+
+      <div class="dashboard-card">
+        <h3>Store Information</h3>
+        <p><strong>Store Name:</strong> {{ user.merchant.name }}</p>
+        <p><strong>Email:</strong> {{ user.email }}</p>
+
+        {% if user.merchant.avatar %}
+          <img
+            src="{{ user.merchant.avatar }}"
+            alt="Store Avatar"
+            width="80"
+          />
+        {% endif %}
+      </div>
+
+      <div class="dashboard-card">
+        <h3>Orders</h3>
+        <p>View and manage your store orders.</p>
+        <a href="/orders" class="dashboard-button">
+          View Orders
+        </a>
+      </div>
+
+      <div class="dashboard-card">
+        <h3>Customers</h3>
+        <p>View your store customers.</p>
+        <a href="/customers" class="dashboard-button">
+          View Customers
+        </a>
+      </div>
+
+      <div class="dashboard-card">
+        <h3>Bundles</h3>
+        <p>Create cross-sell bundles for your products.</p>
+        <a href="/bundles" class="dashboard-button">
+          Manage Bundles
+        </a>
+      </div>
+
+    </div>
+
+  {% endif %}
+</div>
+
+<style>
+  .dashboard {
+    max-width: 1100px;
+    margin: 30px auto;
+    padding: 20px;
+    font-family: Arial, sans-serif;
+  }
+
+  .dashboard-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 30px;
+    flex-wrap: wrap;
+    gap: 15px;
+  }
+
+  .dashboard-header h1 {
+    margin-bottom: 8px;
+    color: #263b35;
+  }
+
+  .dashboard-header p {
+    color: #64746e;
+  }
+
+  .status-badge {
+    background: #e3f3e9;
+    color: #27734b;
+    padding: 8px 14px;
+    border-radius: 20px;
+    font-size: 14px;
+  }
+
+  .dashboard-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+    gap: 20px;
+  }
+
+  .dashboard-card,
+  .welcome-card {
+    background: #ffffff;
+    border: 1px solid #e2e9e5;
+    border-radius: 14px;
+    padding: 24px;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.04);
+  }
+
+  .dashboard-card h3 {
+    color: #263b35;
+    margin-top: 0;
+  }
+
+  .dashboard-card p {
+    color: #64746e;
+    line-height: 1.6;
+  }
+
+  .dashboard-button {
+    display: inline-block;
+    background: #2f6b52;
+    color: white;
+    padding: 10px 16px;
+    border: none;
+    border-radius: 8px;
+    text-decoration: none;
+    font-size: 14px;
+    cursor: pointer;
+  }
+
+  .dashboard-button:disabled {
+    background: #aab5af;
+    cursor: not-allowed;
+  }
+
+  .welcome-card {
+    text-align: center;
+    padding: 50px 20px;
+  }
+
+  .welcome-card h1 {
+    color: #263b35;
+  }
+
+  .welcome-card p {
+    color: #64746e;
+    margin-bottom: 25px;
+  }
+</style>
+
+{% endblock %}

@@ -1,0 +1,112 @@
+{% extends 'layout.html' %}
+
+{% block content %}
+<div class="pairly">
+  <div class="pairly-header">
+    <div>
+      <h1>Bundles</h1>
+      <p>Cross-sell offers shown on your product pages.</p>
+    </div>
+    <a href="/bundles/new" class="btn">+ New Bundle</a>
+  </div>
+
+  <div id="list">Loading...</div>
+</div>
+
+<style>
+  .pairly { max-width: 1000px; margin: 20px auto; padding: 10px; font-family: Arial, sans-serif; }
+  .pairly-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 20px; }
+  .pairly h1 { margin: 0 0 6px; color: #263b35; }
+  .pairly p { color: #64746e; margin: 0; }
+  .btn { display: inline-block; background: #2f6b52; color: #fff; padding: 10px 16px; border: none; border-radius: 8px; font-size: 14px; cursor: pointer; text-decoration: none; }
+  .btn.light { background: #eef3f0; color: #263b35; }
+  .btn.danger { background: #fbe9e7; color: #b3261e; }
+  .card { background: #fff; border: 1px solid #e2e9e5; border-radius: 14px; padding: 18px; margin-bottom: 14px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
+  .card h3 { margin: 0 0 6px; color: #263b35; font-size: 16px; }
+  .card small { color: #64746e; }
+  .badge { padding: 4px 10px; border-radius: 20px; font-size: 12px; }
+  .badge.on { background: #e3f3e9; color: #27734b; }
+  .badge.off { background: #eee; color: #777; }
+  .actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+</style>
+
+<script>
+  const nameCache = {};
+
+  async function productName(id) {
+    if (nameCache[id]) return nameCache[id];
+    try {
+      const r = await fetch("/api/products/" + id);
+      const j = await r.json();
+      nameCache[id] = j.product ? j.product.name : "Product #" + id;
+    } catch (e) {
+      nameCache[id] = "Product #" + id;
+    }
+    return nameCache[id];
+  }
+
+  async function load() {
+    const box = document.getElementById("list");
+    const r = await fetch("/api/bundles");
+    const j = await r.json();
+    const bundles = j.bundles || [];
+
+    if (!bundles.length) {
+      box.textContent = "No bundles yet. Create your first one.";
+      return;
+    }
+
+    box.innerHTML = "";
+    for (const b of bundles) {
+      const mainName = await productName(b.main_product_id);
+      const relNames = await Promise.all(b.related_products.map(productName));
+
+      const card = document.createElement("div");
+      card.className = "card";
+
+      const info = document.createElement("div");
+      const h = document.createElement("h3");
+      h.textContent = mainName;
+      const s = document.createElement("small");
+      s.textContent = "Recommends: " + relNames.join(", ");
+      info.appendChild(h);
+      info.appendChild(s);
+
+      const actions = document.createElement("div");
+      actions.className = "actions";
+
+      const badge = document.createElement("span");
+      badge.className = "badge " + (b.is_active ? "on" : "off");
+      badge.textContent = b.is_active ? "Enabled" : "Disabled";
+
+      const toggle = document.createElement("button");
+      toggle.className = "btn light";
+      toggle.textContent = b.is_active ? "Disable" : "Enable";
+      toggle.onclick = async () => {
+        await fetch("/api/bundles/" + b.id + "/toggle", { method: "PATCH" });
+        load();
+      };
+
+      const edit = document.createElement("a");
+      edit.className = "btn light";
+      edit.href = "/bundles/" + b.id + "/edit";
+      edit.textContent = "Edit";
+
+      const del = document.createElement("button");
+      del.className = "btn danger";
+      del.textContent = "Delete";
+      del.onclick = async () => {
+        if (!confirm("Delete this bundle?")) return;
+        await fetch("/api/bundles/" + b.id, { method: "DELETE" });
+        load();
+      };
+
+      actions.append(badge, toggle, edit, del);
+      card.append(info, actions);
+      box.appendChild(card);
+    }
+  }
+
+  load();
+</script>
+{% endblock %}

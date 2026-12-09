@@ -1,0 +1,214 @@
+{% extends 'layout.html' %}
+
+{% block content %}
+<div class="pairly">
+  <div class="pairly-header">
+    <div>
+      <h1 id="title">New Bundle</h1>
+      <p>Pick a main product and 2 to 4 related products.</p>
+    </div>
+    <a href="/bundles" class="btn light">Back</a>
+  </div>
+
+  <div class="panel">
+    <h3>1. Main product</h3>
+    <div id="mainSelected" class="selected">Nothing selected</div>
+    <div class="search">
+      <input id="mainKeyword" placeholder="Search product name...">
+      <button class="btn" id="mainSearch">Search</button>
+    </div>
+    <div id="mainResults" class="results"></div>
+  </div>
+
+  <div class="panel">
+    <h3>2. Related products (<span id="count">0</span>/4)</h3>
+    <div id="relatedList"></div>
+    <div class="search">
+      <input id="relKeyword" placeholder="Search product name...">
+      <button class="btn" id="relSearch">Search</button>
+    </div>
+    <div id="relResults" class="results"></div>
+  </div>
+
+  <div class="panel">
+    <label><input type="checkbox" id="active" checked> Enable this bundle</label>
+  </div>
+
+  <div id="error" class="error"></div>
+  <button class="btn" id="save">Save Bundle</button>
+</div>
+
+<style>
+  .pairly { max-width: 800px; margin: 20px auto; padding: 10px; font-family: Arial, sans-serif; }
+  .pairly-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 20px; }
+  .pairly h1 { margin: 0 0 6px; color: #263b35; }
+  .pairly p { color: #64746e; margin: 0; }
+  .panel { background: #fff; border: 1px solid #e2e9e5; border-radius: 14px; padding: 18px; margin-bottom: 16px; }
+  .panel h3 { margin: 0 0 12px; color: #263b35; }
+  .btn { display: inline-block; background: #2f6b52; color: #fff; padding: 10px 16px; border: none; border-radius: 8px; font-size: 14px; cursor: pointer; text-decoration: none; }
+  .btn.light { background: #eef3f0; color: #263b35; }
+  .btn.small { padding: 4px 10px; font-size: 12px; }
+  .search { display: flex; gap: 8px; margin-top: 10px; }
+  .search input { flex: 1; padding: 10px; border: 1px solid #cfd9d4; border-radius: 8px; }
+  .results { margin-top: 8px; max-height: 220px; overflow-y: auto; }
+  .result { padding: 10px; border: 1px solid #e2e9e5; border-radius: 8px; margin-bottom: 6px; cursor: pointer; color: #263b35; }
+  .result:hover { background: #f1f6f3; }
+  .selected { padding: 10px; background: #f1f6f3; border-radius: 8px; color: #263b35; }
+  .row { display: flex; justify-content: space-between; align-items: center; padding: 10px; background: #f1f6f3; border-radius: 8px; margin-bottom: 6px; color: #263b35; }
+  .row .ctrl { display: flex; gap: 6px; }
+  .error { color: #b3261e; margin-bottom: 10px; min-height: 18px; }
+</style>
+
+<script>
+  const BUNDLE_ID = "{{ bundleId }}";
+  const state = { main: null, related: [] };
+
+  async function searchProducts(keyword) {
+    const r = await fetch("/api/products?keyword=" + encodeURIComponent(keyword));
+    const j = await r.json();
+    return j.products || [];
+  }
+
+  function renderResults(box, products, onPick) {
+    box.innerHTML = "";
+    if (!products.length) {
+      box.textContent = "No products found.";
+      return;
+    }
+    products.forEach((p) => {
+      const d = document.createElement("div");
+      d.className = "result";
+      d.textContent = p.name;
+      d.onclick = () => onPick(p);
+      box.appendChild(d);
+    });
+  }
+
+  function renderMain() {
+    document.getElementById("mainSelected").textContent = state.main
+      ? state.main.name
+      : "Nothing selected";
+  }
+
+  function renderRelated() {
+    const list = document.getElementById("relatedList");
+    document.getElementById("count").textContent = state.related.length;
+    list.innerHTML = "";
+
+    state.related.forEach((p, i) => {
+      const row = document.createElement("div");
+      row.className = "row";
+
+      const name = document.createElement("span");
+      name.textContent = (i + 1) + ". " + p.name;
+
+      const ctrl = document.createElement("div");
+      ctrl.className = "ctrl";
+
+      const up = document.createElement("button");
+      up.className = "btn light small";
+      up.textContent = "Up";
+      up.disabled = i === 0;
+      up.onclick = () => {
+        [state.related[i - 1], state.related[i]] = [state.related[i], state.related[i - 1]];
+        renderRelated();
+      };
+
+      const down = document.createElement("button");
+      down.className = "btn light small";
+      down.textContent = "Down";
+      down.disabled = i === state.related.length - 1;
+      down.onclick = () => {
+        [state.related[i + 1], state.related[i]] = [state.related[i], state.related[i + 1]];
+        renderRelated();
+      };
+
+      const rm = document.createElement("button");
+      rm.className = "btn light small";
+      rm.textContent = "Remove";
+      rm.onclick = () => {
+        state.related.splice(i, 1);
+        renderRelated();
+      };
+
+      ctrl.append(up, down, rm);
+      row.append(name, ctrl);
+      list.appendChild(row);
+    });
+  }
+
+  function showError(msg) {
+    document.getElementById("error").textContent = msg || "";
+  }
+
+  document.getElementById("mainSearch").onclick = async () => {
+    const products = await searchProducts(document.getElementById("mainKeyword").value);
+    renderResults(document.getElementById("mainResults"), products, (p) => {
+      state.main = p;
+      renderMain();
+      document.getElementById("mainResults").innerHTML = "";
+    });
+  };
+
+  document.getElementById("relSearch").onclick = async () => {
+    const products = await searchProducts(document.getElementById("relKeyword").value);
+    renderResults(document.getElementById("relResults"), products, (p) => {
+      showError("");
+      if (state.related.length >= 4) return showError("Maximum 4 related products.");
+      if (state.related.some((x) => x.id === p.id)) return showError("Already added.");
+      if (state.main && state.main.id === p.id) return showError("Main product cannot be related.");
+      state.related.push(p);
+      renderRelated();
+    });
+  };
+
+  document.getElementById("save").onclick = async () => {
+    showError("");
+    if (!state.main) return showError("Select a main product.");
+    if (state.related.length < 2) return showError("Select at least 2 related products.");
+
+    const body = {
+      main_product_id: state.main.id,
+      related_products: state.related.map((p) => p.id),
+      is_active: document.getElementById("active").checked,
+    };
+
+    const r = await fetch(BUNDLE_ID ? "/api/bundles/" + BUNDLE_ID : "/api/bundles", {
+      method: BUNDLE_ID ? "PUT" : "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    const j = await r.json();
+    if (!r.ok) return showError(j.error || "Failed to save.");
+    window.location.href = "/bundles";
+  };
+
+  async function fetchProduct(id) {
+    try {
+      const r = await fetch("/api/products/" + id);
+      const j = await r.json();
+      return j.product || { id, name: "Product #" + id };
+    } catch (e) {
+      return { id, name: "Product #" + id };
+    }
+  }
+
+  async function loadExisting() {
+    if (!BUNDLE_ID) return;
+    document.getElementById("title").textContent = "Edit Bundle";
+
+    const r = await fetch("/api/bundles");
+    const j = await r.json();
+    const b = (j.bundles || []).find((x) => String(x.id) === String(BUNDLE_ID));
+    if (!b) return showError("Bundle not found.");
+
+    state.main = await fetchProduct(b.main_product_id);
+    state.related = await Promise.all(b.related_products.map(fetchProduct));
+    document.getElementById("active").checked = !!b.is_active;
+    renderMain();
+    renderRelated();
+  }
+
+  loadExisting();
+</script>
+{% endblock %}
