@@ -12,12 +12,16 @@ module.exports = {
     // But for this example, we will just use a local SQLite database.
     // const sequelize = new Sequelize(process.env.DB_CONNECTION_URL);
     const sequelize = new Sequelize({
-      host: process.env.DATABASE_SERVER,
-      username: process.env.DATABASE_USERNAME,
-      password: process.env.DATABASE_PASSWORD,
-      database: process.env.DATABASE_NAME,
-      dialect: "mysql",
-      logging: true,
+       host: process.env.DATABASE_SERVER,
+       port: process.env.DATABASE_PORT || 3306,
+       username: process.env.DATABASE_USERNAME,
+       password: process.env.DATABASE_PASSWORD,
+       database: process.env.DATABASE_NAME,
+       dialect: "mysql",
+       dialectOptions: process.env.DATABASE_SSL
+        ? { ssl: { rejectUnauthorized: false } }
+        : {},
+      logging: false,
     });
 
     const modelDefiners = [
